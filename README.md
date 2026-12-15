@@ -8,7 +8,7 @@ A mobile-first educational prototype that estimates fingertip pulse rate using s
 - Responsive clinical-inspired interface with a live camera preview and pulse waveform.
 - Guided 20-second capture target. The app may continue collecting if its signal-quality gate has not accepted a reading.
 - Camera flash/torch request where supported by the browser and phone.
-- Signal-quality-gated pulse estimates using [ppg-js](https://github.com/sontakey/ppg-js) v0.3.1.
+- Signal-quality-gated pulse estimates using [ppg-js](https://github.com/sontakey/ppg-js) v0.3.0.
 - Adult resting-rate reference flags: below 60 BPM (bradycardia-range) and above 100 BPM (tachycardia-range). These are educational flags, not diagnoses or clinical alarms.
 - Camera processing runs locally in the browser; this page does not upload camera frames.
 
