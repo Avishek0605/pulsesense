@@ -275,9 +275,12 @@ export function createApp() {
     if (run !== sequence) return;
     if (permission === 'granted') setState('initialising');
 
-    camera = new CameraPPG(ui.video);
+    // Keep our own handle on the adapter this call opens: the shared slot can be
+    // cleared by a Stop (or replaced by a retry) while start() is still pending.
+    const session = new CameraPPG(ui.video);
+    camera = session;
     try {
-      const caps = await camera.start({
+      const caps = await session.start({
         onReady: (detail) => {
           if (run !== sequence) return;
           setTorch(detail);
@@ -301,7 +304,7 @@ export function createApp() {
             lastGuidance = metrics.guidanceMessage;
             ui.readoutNote.textContent = lastGuidance;
           }
-          const live = gate.evaluate({ elapsedSec: elapsedSec(), tachogram: camera ? camera.getTachogram() : [] });
+          const live = gate.evaluate({ elapsedSec: elapsedSec(), tachogram: session.getTachogram() });
           if (live.status === 'pass') ui.bpmValue.textContent = String(live.bpm);
           if (elapsedSec() >= TARGET_SEC) evaluate(false);
         },
@@ -317,8 +320,11 @@ export function createApp() {
       });
 
       if (run !== sequence) {
-        camera.stop();
-        camera = null;
+        // A Stop (or a newer run) superseded this start while acquisition was
+        // pending. Release the stream this call actually opened — the shared
+        // slot may be null or belong to the newer session.
+        session.stop();
+        if (camera === session) camera = null;
         return;
       }
 

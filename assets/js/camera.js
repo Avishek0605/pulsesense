@@ -67,6 +67,8 @@ export class CameraPPG {
     this.engine = null;
     this.capabilities = null;
     this.bound = [];
+    /** Engine whose start() is still in flight, if any. */
+    this.acquiring = null;
   }
 
   get active() {
@@ -104,6 +106,7 @@ export class CameraPPG {
       debug: { persistLastSession: false, includeUserAgent: false },
     });
     this.engine = engine;
+    this.acquiring = engine;
 
     const bind = (type, handler) => {
       if (typeof handler !== 'function') return;
@@ -128,8 +131,19 @@ export class CameraPPG {
     try {
       await engine.start();
     } catch (error) {
-      this.stop();
+      this.acquiring = null;
+      this.disposeEngine(engine);
+      this.releaseVideo();
       throw toCameraError(error);
+    }
+
+    this.acquiring = null;
+    if (this.engine !== engine) {
+      // stop() arrived while acquisition was still pending and left the
+      // teardown to us: the stream this engine opened is reachable only here.
+      this.disposeEngine(engine);
+      this.releaseVideo();
+      throw new CameraError('aborted');
     }
 
     return {
@@ -157,24 +171,41 @@ export class CameraPPG {
     }
   }
 
+  /** Tear down one engine instance: listeners, camera track and engine. */
+  disposeEngine(engine) {
+    for (const [type, fn] of this.bound) {
+      try { engine.removeEventListener(type, fn); } catch { /* engine already gone */ }
+    }
+    this.bound = [];
+    try { engine.stop(); } catch { /* already stopped */ }
+    try { engine.destroy(); } catch { /* already destroyed */ }
+  }
+
+  /** Detach the preview element from any stream it may still hold. */
+  releaseVideo() {
+    if (!this.video) return;
+    try { this.video.pause(); } catch { /* not playing */ }
+    if (this.video.srcObject) this.video.srcObject = null;
+  }
+
   /** Stop the engine, release the camera track and detach every listener. */
   stop() {
     const engine = this.engine;
     this.engine = null;
     this.capabilities = null;
 
-    if (engine) {
-      for (const [type, fn] of this.bound) {
-        try { engine.removeEventListener(type, fn); } catch { /* engine already gone */ }
-      }
-      try { engine.stop(); } catch { /* already stopped */ }
-      try { engine.destroy(); } catch { /* already destroyed */ }
+    if (!engine) {
+      this.bound = [];
+      this.releaseVideo();
+      return;
     }
-    this.bound = [];
-
-    if (this.video) {
-      try { this.video.pause(); } catch { /* not playing */ }
-      if (this.video.srcObject) this.video.srcObject = null;
+    if (this.acquiring === engine) {
+      // Acquisition is still in flight. Destroying the engine now would make it
+      // drop the stream it is opening (leaving the camera on), so start() does
+      // the teardown as soon as the acquisition settles.
+      return;
     }
+    this.disposeEngine(engine);
+    this.releaseVideo();
   }
 }
