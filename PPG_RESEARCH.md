@@ -4,10 +4,12 @@ This document separates what PulseSense currently implements from research direc
 
 ## Current implementation
 
-- Smartphone rear-camera fingertip acquisition in the browser.
-- Flash/torch requested where supported.
-- Signal processing delegated to the pinned `@sontakey/ppg-js` browser package.
-- UI displays the package's signal-quality status and accepted pulse-rate estimate.
+- Smartphone rear-camera fingertip acquisition in the browser (`facingMode: environment`).
+- Flash/torch requested and reported only where the device exposes it.
+- Signal processing delegated to the pinned `@sontakey/ppg-js` v0.3.0 build, bundled locally in `vendor/ppg-js/` so no CDN is required.
+- Per-window quality gate plus a session-level gate (window agreement, interval count, cross-check) before any pulse rate is displayed.
+- Live waveform drawn from real engine samples; no decorative signal.
+- Automated tests against synthetic signals: BPM accuracy, noise and saturation rejection, session-gate behaviour.
 - No independent clinical validation has been completed.
 
 ## Research resources
