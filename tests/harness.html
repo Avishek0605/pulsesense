@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>PulseSense — synthetic camera harness</title>
+<link rel="stylesheet" href="../assets/css/styles.css">
+<style>
+  .harness-banner {
+    position: sticky;
+    top: 0;
+    z-index: 9;
+    padding: 8px 14px;
+    background: #17191c;
+    color: #fff;
+    font: 600 11px/1.4 var(--font);
+    letter-spacing: 0.4px;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+<div class="harness-banner">Synthetic camera harness · no physical camera is used</div>
+<div id="app-root"></div>
+<script src="../vendor/ppg-js/index.global.js"></script>
+<script type="module">
+  import { createFakeCamera } from './fake-camera.js';
+
+  const params = new URLSearchParams(location.search);
+  const fake = createFakeCamera();
+  fake.state.mode = params.get('mode') === 'noise' ? 'noise' : 'pulse';
+  fake.state.bpm = Number(params.get('bpm') || 72);
+  fake.state.deny = params.get('mode') === 'deny';
+
+  // Reuse the real page markup so the harness cannot drift from index.html.
+  const html = await (await fetch('../index.html')).text();
+  const parsed = new DOMParser().parseFromString(html, 'text/html');
+  document.getElementById('app-root').appendChild(parsed.querySelector('main'));
+
+  const { createApp } = await import('../assets/js/app.js');
+  window.__fake = fake;
+  window.__app = createApp();
+  window.__ready = true;
+</script>
+</body>
+</html>

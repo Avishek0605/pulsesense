@@ -1,95 +1,217 @@
 # PulseSense
 
-**A mobile-first fingertip photoplethysmography (PPG) research prototype.**
+**A mobile-first, browser-based fingertip photoplethysmography (PPG) prototype that estimates pulse rate from a phone camera.**
 
-PulseSense explores camera-based pulse-rate estimation using a smartphone's rear camera and LED flash. It is an educational software project, not a medical device.
+PulseSense reads the light that passes through a fingertip resting on the rear camera and flash, analyses the resulting optical signal on the device, and only shows a pulse rate when the signal passes a signal-quality gate.
 
-**Developer:** Avishek Bag  
-**Live demo:** https://avishek0605.github.io/pulsesense/
+It is an **educational and research prototype, not a medical device**, and it has **not** been clinically validated.
 
-## Project status
+- **Developer:** Avishek Bag
+- **Live demo:** https://avishek0605.github.io/pulsesense/
+- **Status:** working prototype; physical-device testing still required (see [What still needs a physical device](#what-still-needs-a-physical-device))
 
-| Area | Current status |
+| Area | Status |
 |---|---|
-| Browser-based camera capture | Implemented |
-| Rear-camera selection | Implemented |
-| Flash/torch request | Requested where supported; device/browser dependent |
-| Fingertip PPG analysis | Integrated through `@sontakey/ppg-js` browser build |
-| Signal-quality gate | Uses the library's quality output before presenting an estimate |
-| Live waveform and session UI | Implemented |
-| Clinical validation | Not performed |
-| Medical-device status | Not a medical device |
+| Rear-camera capture (`facingMode: environment`) | Implemented |
+| Torch/flash requested and reported where the device exposes it | Implemented (device dependent) |
+| Fingertip detection and settling state machine | Implemented (engine) |
+| Signal processing (detrend → bandpass → peak detection → IBI validation → spectral cross-check) | Implemented (engine) |
+| Signal-quality gate | Implemented, per window **and** per session |
+| Pulse rate from accepted intervals only | Implemented |
+| Live waveform drawn from real samples | Implemented |
+| Camera teardown, single-session guard, error mapping | Implemented |
+| Automated tests (synthetic BPM accuracy, noise rejection, session gate) | Implemented — `npm test` |
+| Clinical validation | **Not performed** |
 
-## How it works
+---
 
-1. The user opens PulseSense over HTTPS and grants camera permission.
-2. The user places a fingertip over the rear camera lens **and adjacent LED flash**.
-3. The browser captures changes in fingertip colour/light intensity.
-4. The integrated PPG library analyses the signal and reports quality information.
-5. PulseSense displays an estimate only when the library's quality gate accepts a reading.
+## How a measurement works
 
-The camera stream is processed in the browser. This page does not upload camera frames to a server.
+1. Tap **Start measurement**. The page requests the rear camera; Chrome asks for permission the first time.
+2. The torch is switched on when the device and browser expose torch control. If they do not, the page says so and asks you to use a bright light instead.
+3. Place the fingertip pad over the **rear camera lens and the adjacent LED flash** with gentle, steady pressure.
+4. The app detects the finger, waits for the signal to settle, then collects PPG windows.
+5. After at least 15 s of capture the session is evaluated. If the signal is good, a result appears; if not, collection continues up to 45 s and then reports poor signal quality instead of inventing a number.
+6. The camera and torch are released as soon as the measurement ends, is stopped, or the page is hidden.
 
-## Run and test
+### Interface states
 
-1. Open the live demo in a supported mobile browser (Android Chrome is the recommended starting point).
-2. Allow camera permission.
-3. Sit quietly and rest your hand.
-4. Cover the rear camera lens and flash together with the soft pad of one fingertip. Use gentle, steady pressure.
-5. Keep the finger and phone still. Restart if the signal remains poor.
+The measurement card reports each state in plain language: ready, requesting camera permission, starting camera, detecting fingertip, collecting pulse signal, finishing measurement, analysing signal, measurement complete, poor signal quality, camera error and measurement stopped.
 
-Camera access requires HTTPS (or localhost), browser permission and compatible hardware. Flash control is optional and is not supported on every device/browser combination.
+---
 
-## Signal-processing approach
+## Project structure
 
-PulseSense currently delegates camera acquisition and PPG analysis to the pinned browser package `@sontakey/ppg-js` **v0.3.0**. The application layer handles the interface, user guidance, capture state and presentation of accepted estimates.
+```
+index.html                 page markup (no logic)
+assets/css/styles.css      design system: light clinical theme, one accent colour
+assets/js/main.js          bootstrap
+assets/js/app.js           measurement state machine, UI updates, session wiring
+assets/js/camera.js        camera + engine adapter: lifecycle, teardown, error mapping
+assets/js/session.js       session quality gate and BPM-from-intervals (pure, unit tested)
+assets/js/waveform.js      canvas waveform renderer (real samples only)
+vendor/ppg-js/             bundled @sontakey/ppg-js v0.3.0 (MIT) + licence
+tests/engine.test.mjs      BPM accuracy / noise / saturation tests on the bundled engine
+tests/session.test.mjs     quality-gate unit tests
+tests/fake-camera.js       synthetic camera (canvas capture stream)
+tests/harness.html         browser harness that runs the real page against the synthetic camera
+```
 
-The project does not currently implement independent algorithms for motion-artifact removal, beat-to-beat validation, HRV, SpO₂ or blood pressure. These must not be inferred from the displayed pulse-rate estimate.
+---
 
-See [PPG research notes and development roadmap](PPG_RESEARCH.md) for the research resources and validation work planned for future versions.
+## Signal-processing pipeline
 
-## Validation roadmap
+Camera acquisition and per-window DSP are provided by the bundled **@sontakey/ppg-js v0.3.0** browser build, which is MIT-licensed, zero-dependency and pinned in `vendor/ppg-js/`. The library's published API was verified against its TypeScript declarations, and its accuracy was verified against synthetic signals (see [Testing](#testing)).
 
-Before making any accuracy claims, the project needs a documented, repeatable evaluation:
+Each step the prototype needs maps onto the pipeline as follows:
 
-- Compare repeated measurements against a suitable reference device under controlled resting conditions.
-- Record paired measurements, device/browser details, signal-quality outcomes and failed captures.
-- Evaluate bias, limits of agreement, repeatability and failure rate; do not rely on correlation alone.
-- Test across different users, fingertip placement, skin pigmentation, temperature/perfusion conditions and supported phones.
-- Keep a clear distinction between software signal-quality indicators and clinical validity.
+| Step | Where it happens |
+|---|---|
+| 1. Acquire camera frames | Engine camera adapter: `getUserMedia` rear camera, `requestVideoFrameCallback` (falls back to `requestAnimationFrame`) |
+| 2. Extract a consistent optical signal | Mean red/green/blue intensity of the central 30 % × 30 % ROI, drawn to an offscreen canvas each frame |
+| 3. Remove baseline drift | Per-window detrending plus a band-pass filter (0.75–4 Hz cardiac band) on a uniform resampling grid |
+| 4. Filter noise | Zero-phase band-pass filtering; exposure/white-balance locking while measuring |
+| 5. Detect pulse peaks | Adaptive threshold (0.4 × rolling maximum envelope) with a refractory period, plus least-squares vertex refinement |
+| 6. Inter-beat intervals | Interval validation: physiological range, missed-beat multiples, jumps against the recent median, pulse-shape (template) check |
+| 7. Estimate BPM | Median of accepted intervals in the session tachogram (`bpmFromIntervals` in `assets/js/session.js`) |
+| 8. Reject artefacts | Per-window gate (clipping, motion, pulsatile amplitude, artefact ratio, template correlation) **and** the session gate below |
+| 9. Quality before display | Four-segment quality meter (0–100 score) and the session gate; no number is shown until both pass |
 
-No clinical accuracy or population-level validation claim is made by this project.
+### Session quality gate
 
-## Open-source research resources
+`assets/js/session.js` refuses a result unless **all** of these hold:
 
-The following resources inform the project's learning and future research. They are references, not dependencies of the current browser app.
+- at least **3 recent analysis windows** passed the engine's own per-window gate (within the last 12 s);
+- at least **8 accepted inter-beat intervals** exist in the session tachogram;
+- the accepted windows' own heart rates agree within **10 BPM**;
+- the interval-derived rate agrees with the window-derived rate within **10 BPM** (independent cross-check);
+- the median quality score of those windows is **≥ 20/100**.
 
-- [Awesome PPG](https://github.com/mintisan/awesome-ppg) — curated PPG libraries, papers, tutorials and datasets.
-- [ppg-js](https://github.com/sontakey/ppg-js) — browser-based camera PPG library used by this project.
-- [HeartPy](https://github.com/paulvangentcom/heartrate_analysis_python) — Python heart-rate analysis for PPG and ECG signals; useful for offline research.
-- [NeuroKit2](https://github.com/neuropsychology/NeuroKit) — physiological-signal processing toolkit.
-- [PPG-Beats](https://ppg-beats.readthedocs.io/en/latest/) — PPG beat-analysis resource.
-- [PPG research papers and datasets](https://github.com/mintisan/awesome-ppg#papers) — further reading and research data sources.
+If the gate never passes within 45 s, the app reports:
 
-## Safety and limitations
+> Poor signal quality. Adjust your fingertip and try again.
 
-- PulseSense is an educational/research prototype and has not been clinically validated.
-- A camera-derived pulse-rate estimate is not an ECG heart rate and cannot identify cardiac rhythm or diagnose a condition.
-- Adult resting-rate reference flags are educational context only, not diagnoses or clinical alarms.
-- Do not use PulseSense for patient monitoring, triage, treatment decisions or emergencies.
-- Do not delay medical care because of an app result. Seek appropriate medical assessment for concerning symptoms.
-- Motion, pressure, cold fingers, low perfusion, camera frame rate, automatic exposure/white-balance changes and device differences can affect signal quality.
-- Torch availability depends on the phone and browser.
+No random, interpolated or hard-coded pulse rate is ever displayed.
+
+---
+
+## Camera handling
+
+- Rear camera only (`facingMode: 'environment'`), 640×480 target, 30 fps target — 30 fps is enough for PPG and keeps a low-end phone cooler.
+- One stream at a time: the Start button is disabled while a measurement runs, and a second engine instance cannot be created.
+- The stream is released on stop, on result, on error, when the page is hidden and on unload. Tracks are stopped and the video element is detached.
+- Torch is requested only when the device reports torch capability; the UI states `Flash: on / available / unavailable`.
+- Errors are mapped to written guidance: insecure context (HTTPS required), unsupported browser, permission denied, no camera, camera busy, unsupported constraints, interrupted camera.
+- Camera frames never leave the device: there is no upload, no account, no stored footage and no analytics on frames.
+
+---
+
+## Technologies
+
+- HTML5, CSS3 and plain ES modules — no framework, no build step.
+- WebRTC `getUserMedia()` for camera capture.
+- Canvas 2D for ROI sampling and the waveform.
+- [@sontakey/ppg-js](https://github.com/sontakey/ppg-js) v0.3.0 (MIT) for acquisition state machine and DSP, bundled locally so the app works offline and without a CDN.
+- Node's built-in test runner for the automated tests (development only).
+
+No other runtime dependencies.
+
+### Design decisions
+
+- **Why the library was kept, not replaced.** `@sontakey/ppg-js` is real, published, typed and MIT licensed. Its API was checked against the published TypeScript declarations, and its accuracy was checked against synthetic signals before any of the UI work (see [Testing](#testing)). Replacing a verified detector with a hand-written one would have been a regression risk, not an improvement.
+- **Why it is bundled instead of loaded from a CDN.** A camera app that cannot start when unpkg or jsDelivr is slow or blocked is a broken app. The exact v0.3.0 build is committed in `vendor/ppg-js/` (byte-identical to the published file) so the page has no network dependency at runtime.
+- **Why no Web Worker.** The engine's camera path is tied to the `<video>` element and canvas sampling, so a worker could only cover a small slice of the work. One 5 s analysis window is computed once every 5 s on a 60 Hz resampled grid — small enough that a worker would add complexity and message-copy overhead without a measurable benefit on the target phone.
+- **Why the app waits instead of showing a live guess.** A pulse rate appears only when the session gate passes, and the result screen waits for the minimum capture plus that gate. Earlier partial windows are never promoted to a displayed number.
+
+---
+
+## Run locally
+
+The app is a static site. Serve the repository root over HTTP — camera access requires HTTPS **or** `localhost`:
+
+```bash
+python3 -m http.server 8000
+# open http://localhost:8000
+```
+
+Any static server works (GitHub Pages, nginx, `npx serve`). Opening `index.html` from the filesystem (`file://`) will **not** work, because browsers block camera access outside a secure context.
+
+### Camera permission
+
+1. Open the page over HTTPS (or `localhost`).
+2. Tap **Start measurement** and accept the camera prompt.
+3. If you denied it, allow camera access for the site in the browser's site settings and reload.
+4. Android Chrome is the primary target; iOS Safari works where torch control is available. In-app browsers often cannot open the camera — use the full browser.
+
+---
+
+## Testing
+
+### Automated (no camera required)
+
+```bash
+npm test
+```
+
+Runs, against the exact bundled engine file:
+
+- BPM accuracy for synthetic PPG signals at 54, 60, 72, 88, 110 and 130 BPM (must be within 3 BPM);
+- rejection of a signal with no pulse (no accepted window, no heart rate);
+- rejection of a saturated/overexposed signal;
+- peak detection on a clean 1 Hz signal;
+- session-gate unit tests: acceptance, too few windows, disagreeing windows, window/interval disagreement, too few intervals, low quality, stale windows, engine-rejected windows.
+
+### Browser harness (synthetic camera)
+
+`tests/harness.html` replaces `getUserMedia` with a canvas capture stream that renders a pulsatile red field, then boots the real page and controller. It exercises camera start, finger detection, window collection, the quality gate, the result screen, stop/teardown, permission denial and a non-pulsatile signal — without a phone.
+
+Serve the repo and open `/tests/harness.html` (options: `?bpm=96`, `?mode=noise`, `?mode=deny`).
+
+### What still needs a physical device
+
+Automated checks cannot replace real hardware. These still need manual testing on the target phone (Vivo Y53s, Android 13, Chrome):
+
+- rear camera actually opens and the torch switches on/off;
+- finger placement guidance is enough to reach a result without help;
+- measurement completes in a reasonable time and the result is plausible against a reference pulse (count beats manually or use a second device);
+- repeated Start/Stop cycles do not leave the camera or torch on;
+- behaviour on lock screen, incoming call, and app switch;
+- phone temperature and battery use over several measurements;
+- behaviour on a second phone/browser and with different skin tones, finger sizes and cold hands.
+
+No claim of physical-device testing is made by this repository.
+
+---
+
+## Known limitations
+
+- Camera PPG is sensitive to motion, contact pressure, finger temperature, ambient light and automatic exposure changes.
+- Torch availability is device and browser dependent; without it, signal quality drops sharply.
+- Low frame rates or heavy camera compression reduce the usable signal.
+- The quality score is a software signal-quality indicator, not a clinical confidence measure.
+- No arrhythmia detection, SpO₂, blood pressure, HRV reporting or ECG feature is provided, and none should be inferred.
+- Pulse rate can be wrong on a good-looking waveform; the gate reduces, but does not eliminate, that risk.
+
+---
+
+## Safety disclaimer
+
+PulseSense is an educational research prototype. It is not a medical device, is not clinically validated, and must not be used for diagnosis, treatment, patient monitoring, triage or emergencies. A camera-derived pulse rate is not an ECG and cannot identify a heart rhythm. Do not delay medical care because of an app result; seek urgent assessment for chest pain, fainting or severe breathlessness.
+
+---
 
 ## Deployment
 
-This repository is configured for GitHub Pages:
+The repository is configured for GitHub Pages:
 
-1. Open **Settings → Pages**.
-2. Select **Deploy from a branch**.
-3. Choose branch `main` and folder `/(root)`.
-4. Save and open https://avishek0605.github.io/pulsesense/.
+1. **Settings → Pages**
+2. **Deploy from a branch** → branch `main`, folder `/(root)`
+3. The site is served at https://avishek0605.github.io/pulsesense/
 
-## License and attribution
+All asset paths are relative, so the site works from a project sub-path. HTTPS is provided by GitHub Pages, which camera access requires.
 
-PulseSense application code is maintained in this repository. The integrated `@sontakey/ppg-js` package is a separate open-source project; review its [repository](https://github.com/sontakey/ppg-js) and [license](https://github.com/sontakey/ppg-js/blob/main/LICENSE) for its terms. Third-party research resources retain their own licenses and attribution.
+---
+
+## Licence and attribution
+
+PulseSense application code is maintained in this repository. The bundled signal engine is [@sontakey/ppg-js](https://github.com/sontakey/ppg-js) v0.3.0, MIT licensed — see `vendor/ppg-js/LICENSE`. Research references used while building this prototype are listed in [PPG_RESEARCH.md](PPG_RESEARCH.md).

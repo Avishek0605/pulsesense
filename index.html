@@ -2,91 +2,128 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#07111f">
-<meta name="description" content="PulseSense is an experimental, browser-based fingertip PPG learning project by Avishek Bag.">
-<title>PulseSense — Fingertip PPG</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<style>
-:root{color-scheme:dark;--bg:#07111f;--surface:#101d2d;--surface2:#142438;--line:#263b50;--text:#edf5fb;--muted:#93a9bb;--teal:#57e0cf;--blue:#83b8ff;--amber:#ffcf70;--red:#ff7e86;--green:#78dfb0;--shadow:0 18px 55px #0005}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(850px 500px at 80% -15%,#163c50 0%,transparent 62%),linear-gradient(180deg,#081421,#07111f 65%);font:15px 'DM Sans',system-ui,sans-serif;color:var(--text);min-height:100vh}
-button{font:inherit;cursor:pointer}main{width:min(100% - 28px,850px);margin:auto;padding:24px 0 36px}.topbar{display:flex;justify-content:space-between;align-items:center;margin:4px 0 24px}.brand{display:flex;align-items:center;gap:12px}.brandmark{width:44px;height:44px;border-radius:15px;background:linear-gradient(145deg,#1b5d66,#153449);display:grid;place-items:center;color:var(--teal);box-shadow:0 8px 24px #0004}.brandmark svg{width:24px}.brand h1{font:800 21px Manrope;margin:0;letter-spacing:-.7px}.brand p{margin:2px 0 0;color:var(--muted);font-size:11px;letter-spacing:.6px}.tag{border:1px solid #345168;color:#b7d3df;border-radius:999px;padding:7px 10px;font-size:10px;letter-spacing:1px;font-weight:700}
-.intro{margin:0 0 18px}.eyebrow{color:var(--teal);font-size:10px;letter-spacing:2px;font-weight:700;text-transform:uppercase}.intro h2{font:700 clamp(24px,5vw,34px) Manrope;letter-spacing:-1.1px;margin:7px 0}.intro p{color:var(--muted);line-height:1.6;margin:0;font-size:13px}
-.panel{background:linear-gradient(145deg,#132438ee,#0e1b2aee);border:1px solid var(--line);border-radius:22px;padding:18px;margin:14px 0;box-shadow:var(--shadow)}.panelhead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}.panelhead h3{font:700 14px Manrope;margin:0}.subtle{font-size:11px;color:var(--muted)}
-.live-status{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px}.pulse-dot{width:8px;height:8px;border-radius:50%;background:#64798d}.pulse-dot.active{background:var(--teal);box-shadow:0 0 0 5px #57e0cf18,0 0 16px #57e0cf}
-.result{display:grid;grid-template-columns:1fr auto;gap:14px;align-items:center;padding:15px 2px 12px}.bpm-wrap{text-align:left}.bpm{font:800 clamp(64px,16vw,94px)/.95 Manrope;letter-spacing:-5px;color:#f5fbff;font-variant-numeric:tabular-nums}.bpm-label{font-size:10px;color:var(--muted);letter-spacing:2px;margin:8px 0 0}.result-state{font-size:12px;color:var(--muted);margin-top:12px;line-height:1.45}.ring{--progress:0deg;width:108px;height:108px;border-radius:50%;background:conic-gradient(var(--teal) var(--progress),#263c50 0);display:grid;place-items:center;position:relative}.ring:before{content:"";position:absolute;inset:7px;background:#102033;border-radius:50%}.ringinner{position:relative;text-align:center}.seconds{font:800 26px Manrope;font-variant-numeric:tabular-nums}.seconds-label{font-size:9px;color:var(--muted);letter-spacing:1px}
-.alert{display:none;border-radius:13px;padding:12px 14px;margin:12px 0 2px;font-size:12px;line-height:1.5;border:1px solid}.alert.show{display:block}.alert.warn{background:#4a351b55;border-color:#8a6738;color:#ffe0a2}.alert.danger{background:#4c202955;border-color:#91444c;color:#ffc1c5}.alert.info{background:#19364a66;border-color:#345c75;color:#c1e4ff}.alert.ok{background:#153b3155;border-color:#326d5c;color:#baf2d7}
-.controls{display:flex;gap:10px;margin-top:15px}.btn{border:1px solid transparent;border-radius:13px;padding:13px 16px;font-weight:700;font-size:13px;flex:1;transition:transform .15s,opacity .15s}.btn:active{transform:scale(.98)}.btn.primary{background:linear-gradient(135deg,#67ead7,#41cbbd);color:#06231f;box-shadow:0 7px 20px #42d6c533}.btn.secondary{background:#1a2c40;color:#d9e7f1;border-color:#344b62}.btn:disabled{opacity:.4;cursor:not-allowed}
-.camera{position:relative;background:#030912;border:1px solid #24384c;border-radius:16px;overflow:hidden;min-height:190px;display:grid;place-items:center}video{display:block;width:100%;height:230px;object-fit:cover;transform:scaleX(-1)}.camera-placeholder{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;color:#91a8bb;font-size:12px;line-height:1.6}.camera-placeholder svg{width:34px;height:34px;color:#5b8299;margin-bottom:8px}.cam-tip{display:flex;gap:9px;align-items:flex-start;margin-top:12px;color:#a8bdcb;font-size:11px;line-height:1.55}.cam-tip b{color:#e5f1f7}.signal{width:100%;height:118px;background:#0a1725;border:1px solid #23394e;border-radius:13px;display:block}.metrics{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.metric{padding:13px;border:1px solid #293f53;background:#0c1a29;border-radius:14px}.metric span{display:block;font-size:10px;color:var(--muted);margin-bottom:7px}.metric strong{font:700 17px Manrope}.instructions{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.step{background:#0c1a29;border:1px solid #263b50;border-radius:13px;padding:12px}.stepnum{color:var(--teal);font:800 11px Manrope}.step p{margin:6px 0 0;color:#b6c7d4;font-size:11px;line-height:1.5}.footnote{font-size:10px;color:#8da3b5;line-height:1.6;margin:12px 2px 0}.disclaimer{border:1px solid #775c35;background:#322a1d88;border-radius:14px;padding:13px;color:#ead6b1;font-size:11px;line-height:1.65}.footer{text-align:center;color:#71889c;font-size:10px;line-height:1.7;padding:18px 5px}.footer strong{color:#b8cad8;font-weight:700}.license{color:#83a7bd}
-@media(min-width:650px){.panel{padding:22px}.metrics{grid-template-columns:repeat(4,1fr)}.camera video{height:270px}}
-@media(max-width:420px){main{width:min(100% - 20px,850px);padding-top:16px}.panel{padding:15px;border-radius:18px}.tag{font-size:9px}.result{grid-template-columns:1fr 92px}.ring{width:92px;height:92px}.instructions{grid-template-columns:1fr}.step{display:flex;gap:10px}.step p{margin:0}.controls{gap:8px}.btn{padding:12px 10px}}
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="description" content="PulseSense estimates your pulse rate from the optical signal your fingertip produces on a phone camera. Educational research prototype, not a medical device.">
+<title>PulseSense — Camera-based pulse estimation</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230f766e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12h4l2.5-6 3.5 12 2.5-6H22'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/css/styles.css">
 </head>
 <body>
-<main>
-<header class="topbar"><div class="brand"><div class="brandmark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.8 8.7c0 5.1-8.8 11-8.8 11s-8.8-5.9-8.8-11A4.7 4.7 0 0 1 12 6.2a4.7 4.7 0 0 1 8.8 2.5Z"/><path d="M4 12h4l2-4 3.2 8 2-4H20"/></svg></div><div><h1>PulseSense</h1><p>FINGERTIP PPG · EXPERIMENTAL</p></div></div><span class="tag">RESEARCH PROJECT</span></header>
-<section class="intro"><div class="eyebrow">Personal pulse spot-check</div><h2>Understand your pulse signal.</h2><p>Place your fingertip over the rear camera and flash. Stay still while PulseSense captures a short optical pulse signal.</p></section>
-<section class="panel">
- <div class="panelhead"><div class="live-status"><span id="dot" class="pulse-dot"></span><span id="status">Ready to start</span></div><span class="subtle" id="mode">20-second capture</span></div>
- <div class="result"><div class="bpm-wrap"><div class="bpm" id="bpm">--</div><div class="bpm-label">PULSE RATE · BPM</div><div class="result-state" id="quality">No reading yet. Start when you are seated and relaxed.</div></div><div class="ring" id="ring"><div class="ringinner"><div class="seconds" id="timer">20</div><div class="seconds-label" id="timerLabel">SECONDS</div></div></div></div>
- <div class="alert info show" id="alert">For a useful estimate, keep the finger still and use gentle, steady pressure. The first valid reading may take longer than 20 seconds.</div>
- <div class="controls"><button class="btn primary" id="start">Start capture</button><button class="btn secondary" id="stop" disabled>Stop</button></div>
-</section>
-<section class="panel"><div class="panelhead"><h3>Camera & fingertip position</h3><span class="subtle" id="torch">Flash: checking</span></div><div class="camera"><video id="video" width="640" height="480" autoplay muted playsinline></video><div class="camera-placeholder" id="placeholder"><div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M8 5l1-2h6l1 2"/></svg><br>Camera preview will appear after permission is granted.</div></div></div><div class="cam-tip"><span>●</span><div><b>Position:</b> Cover the rear camera lens and LED flash completely. Do not press hard. Keep the phone and fingertip steady.</div></div></section>
-<section class="panel"><div class="panelhead"><h3>Live pulse waveform</h3><span class="subtle" id="waveState">Waiting for signal</span></div><canvas class="signal" id="wave" width="760" height="150"></canvas><p class="footnote">The signal-quality engine may withhold a result if it detects weak pulse amplitude, movement, clipping or inconsistent beats.</p></section>
-<section class="panel"><div class="panelhead"><h3>Session information</h3><span class="subtle">On-device processing</span></div><div class="metrics"><div class="metric"><span>Signal quality / reason</span><strong id="sq">—</strong></div><div class="metric"><span>Pulse estimate</span><strong id="latest">— BPM</strong></div><div class="metric"><span>Finger state</span><strong id="finger">Not placed</strong></div><div class="metric"><span>Flash status</span><strong id="flash">Unknown</strong></div></div><p class="footnote">If no BPM appears, this panel shows why the quality gate is withholding the estimate. PulseSense will not invent a reading.</p><div class="controls"><button class="btn secondary" id="debug" type="button">Download diagnostic log</button></div></section>
-<section class="panel"><div class="panelhead"><h3>How to measure</h3><span class="subtle">15–20 sec minimum target</span></div><div class="instructions"><div class="step"><span class="stepnum">01</span><p>Sit quietly. Rest your hand and phone on a stable surface.</p></div><div class="step"><span class="stepnum">02</span><p>Cover the rear camera and flash with your fingertip, gently.</p></div><div class="step"><span class="stepnum">03</span><p>Hold still for 20 seconds. If quality is not ready, keep holding until prompted.</p></div></div></section>
-<div class="disclaimer"><b>Important safety note:</b> PulseSense is an educational research prototype, not a medical device. A camera-derived pulse rate is not an ECG and cannot diagnose or exclude tachycardia, bradycardia or any heart condition. The alert uses common adult resting-rate reference cut-offs only and is not a clinical alarm. Do not use this app for patient monitoring, treatment decisions or emergencies. Symptoms such as chest pain, fainting or severe breathlessness need urgent medical assessment regardless of the displayed number.</div>
-<footer class="footer">PulseSense · Developed by <strong>Avishek Bag</strong><br>Camera processing stays in this browser session; no account or cloud upload is used by this page.<br><span class="license">Signal engine: @sontakey/ppg-js v0.3.0 · see upstream license</span></footer>
+<main class="app">
+
+  <header class="app-header">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M2.5 12h4l2.4-5.6 3.6 11.2 2.4-5.6h6.6"/>
+        </svg>
+      </span>
+      <div class="brand-text">
+        <h1>PulseSense</h1>
+        <p>Camera-based pulse estimation</p>
+      </div>
+    </div>
+    <span class="badge">Prototype</span>
+  </header>
+
+  <section class="card" aria-labelledby="measureTitle">
+    <h2 class="sr-only" id="measureTitle">Pulse measurement</h2>
+
+    <div class="measure-top">
+      <span class="status" id="status">
+        <span class="status-dot" id="statusDot" aria-hidden="true"></span>
+        <span id="statusText">Ready to measure</span>
+      </span>
+      <span class="elapsed" id="elapsedText">0:00</span>
+    </div>
+
+    <div class="progress" id="progressWrap" role="progressbar" aria-label="Measurement progress" aria-valuemin="0" aria-valuemax="15" aria-valuenow="0">
+      <span class="progress-fill" id="progressFill"></span>
+    </div>
+
+    <div class="readout">
+      <span class="readout-value" id="bpmValue" aria-live="polite">--</span>
+      <span class="readout-unit">BPM</span>
+    </div>
+    <p class="readout-note" id="readoutNote">Place your fingertip over the rear camera and flash to begin.</p>
+
+    <div class="quality">
+      <span class="quality-title">Signal quality</span>
+      <span class="quality-bars" id="qualityBars" aria-hidden="true">
+        <i></i><i></i><i></i><i></i>
+      </span>
+      <span class="quality-text" id="qualityText">Not measured</span>
+    </div>
+
+    <p class="message" id="message" role="status">Camera frames stay on this device. Nothing is uploaded.</p>
+
+    <div class="actions">
+      <button class="btn btn-primary" id="startBtn" type="button">Start measurement</button>
+      <button class="btn btn-ghost" id="stopBtn" type="button" disabled>Stop</button>
+    </div>
+  </section>
+
+  <section class="card" id="resultCard" aria-labelledby="resultTitle" hidden>
+    <div class="card-head">
+      <h2 id="resultTitle">Measurement result</h2>
+      <span class="card-meta" id="resultTime">—</span>
+    </div>
+    <div class="result-main">
+      <span class="result-value" id="resultBpm">--</span>
+      <span class="result-unit">BPM</span>
+    </div>
+    <dl class="result-grid">
+      <div><dt>Signal quality</dt><dd id="resultQuality">—</dd></div>
+      <div><dt>Duration</dt><dd id="resultDuration">—</dd></div>
+      <div><dt>Accepted intervals</dt><dd id="resultIntervals">—</dd></div>
+      <div><dt>Measured at</dt><dd id="resultClock">—</dd></div>
+    </dl>
+    <button class="btn btn-primary" id="againBtn" type="button">Measure again</button>
+  </section>
+
+  <section class="card" aria-labelledby="waveTitle">
+    <div class="card-head">
+      <h2 id="waveTitle">Live waveform</h2>
+      <span class="card-meta" id="waveState">Waiting for signal</span>
+    </div>
+    <canvas id="wave" height="120" aria-label="Real-time pulse waveform from the camera signal"></canvas>
+    <p class="hint">The filtered optical signal actually captured from your fingertip — not a decorative animation.</p>
+  </section>
+
+  <section class="card" aria-labelledby="cameraTitle">
+    <div class="card-head">
+      <h2 id="cameraTitle">Camera</h2>
+      <span class="card-meta" id="torchState">Flash: idle</span>
+    </div>
+    <div class="camera-frame" id="cameraFrame">
+      <video id="video" muted playsinline></video>
+      <div class="camera-guide" id="cameraGuide">
+        <span class="guide-ring" aria-hidden="true"></span>
+        <span class="guide-text">Cover the lens and flash</span>
+      </div>
+    </div>
+    <ol class="placement">
+      <li>Place your fingertip over the <strong>rear camera lens and the adjacent LED flash</strong> together.</li>
+      <li>Cover the lens <strong>completely</strong> with the pad of your finger, using gentle, steady pressure.</li>
+      <li><strong>Don't press hard.</strong> Excessive pressure reduces blood flow and weakens the pulse signal.</li>
+      <li><strong>Keep still</strong> and keep the finger in position until the measurement finishes.</li>
+    </ol>
+  </section>
+
+  <section class="card safety" aria-labelledby="safetyTitle">
+    <h2 id="safetyTitle">Safety note</h2>
+    <p>PulseSense is an educational research prototype, not a medical device. A camera-derived pulse rate is not an ECG, cannot detect an arrhythmia, and must not be used for diagnosis, patient monitoring, triage or emergencies. Never delay medical care because of an app result.</p>
+  </section>
+
+  <footer class="app-footer">
+    <p>PulseSense · built by Avishek Bag</p>
+    <p>Signal analysis runs locally in this browser. No account, no upload, no stored footage.</p>
+    <p class="footer-fine">Signal engine: <a href="https://github.com/sontakey/ppg-js" rel="noopener">@sontakey/ppg-js</a> v0.3.0 (MIT), bundled locally.</p>
+  </footer>
+
 </main>
-<script>
-/* Load a published, pinned browser build; retry through a second CDN if needed. */
-window.PPGLibraryReady = new Promise((resolve, reject) => {
- const urls = [
-  'https://unpkg.com/@sontakey/ppg-js@0.3.0/dist/index.global.js',
-  'https://cdn.jsdelivr.net/npm/@sontakey/ppg-js@0.3.0/dist/index.global.js',
-  'https://fastly.jsdelivr.net/npm/@sontakey/ppg-js@0.3.0/dist/index.global.js'
- ];
- let index = 0;
- const failures = [];
- const next = () => {
-  if (window.PPG && typeof window.PPG.PPG === 'function') return resolve(window.PPG);
-  if (index >= urls.length) return reject(new Error('PPG library could not load from the available CDNs. Check your internet connection, disable content blockers for this site, or try another network. Details: ' + failures.join(' | ')));
-  const url = urls[index++];
-  const script = document.createElement('script');
-  script.src = url;
-  script.async = true;
-  script.onload = () => {
-   if (window.PPG && typeof window.PPG.PPG === 'function') resolve(window.PPG);
-   else { failures.push('Loaded without PPG API: ' + url); script.remove(); next(); }
-  };
-  script.onerror = () => { failures.push('Network/load failure: ' + url); script.remove(); next(); };
-  document.head.appendChild(script);
- };
- next();
-});
-</script>
-<script>
-(() => {
- const el=id=>document.getElementById(id);
- const video=el('video'),canvas=el('wave'),cx=canvas.getContext('2d');
- let engine=null,active=false,starting=false,timerId=null,startAt=0,elapsed=0,goodReading=false,points=[],lastQualityReason='',waveformPayloadWarned=false;
- const TARGET=20;
- function setStatus(text,on=false){el('status').textContent=text;el('dot').classList.toggle('active',on)}
- function showAlert(text,type='info'){const a=el('alert');a.textContent=text;a.className='alert show '+type}
- function updateTimer(){if(!active)return;elapsed=(Date.now()-startAt)/1000;const remain=Math.max(0,TARGET-Math.floor(elapsed));el('timer').textContent=remain;el('ring').style.setProperty('--progress',(Math.min(elapsed/TARGET,1)*360)+'deg');if(remain===0){el('timer').textContent=goodReading?'✓':'…';el('timerLabel').textContent=goodReading?'READY':'HOLD';el('mode').textContent=goodReading?'Capture complete':'Signal check continues';}}
- function classify(bpm){if(bpm<60){showAlert('Bradycardia-range pulse (<60 BPM): this is a reference flag only. It may be normal in some people, especially during sleep or in trained athletes. Confirm with a validated device and clinical assessment.','warn')}else if(bpm>100){showAlert('Tachycardia-range pulse (>100 BPM): this is a reference flag only. Rest, repeat with a validated device, and seek clinical assessment if persistent or symptomatic.','danger')}else{showAlert('Within the common adult resting pulse range (60–100 BPM). This does not confirm that the heart rhythm is normal.','ok')}}
- function draw(){const w=canvas.width,h=canvas.height;cx.clearRect(0,0,w,h);cx.strokeStyle='#20394d';cx.lineWidth=1;for(let y=25;y<h;y+=25){cx.beginPath();cx.moveTo(0,y);cx.lineTo(w,y);cx.stroke()}if(points.length<3)return;const vals=points.slice(-240).map(p=>p.value),min=Math.min(...vals),max=Math.max(...vals),range=Math.max(max-min,1e-7);cx.beginPath();cx.lineWidth=2.2;cx.strokeStyle='#57e0cf';vals.forEach((v,i)=>{const x=i/(Math.max(1,vals.length-1))*w,y=h-9-((v-min)/range)*(h-18);if(i===0)cx.moveTo(x,y);else cx.lineTo(x,y)});cx.stroke()}
- function onState(e){const s=e.detail||{},state=s.state||'UNKNOWN';el('finger').textContent=state.replaceAll('_',' ').toLowerCase();if(state==='NO_FINGER'){setStatus('Finger not detected',true);el('quality').textContent='The camera is not detecting a covered fingertip. Reposition so the main rear camera lens and flash are both covered.'}else if(state==='SETTLING'){setStatus('Stabilising signal…',true);el('quality').textContent='Finger detected. Keep still while exposure and pulse signal settle.'}else if(state==='MEASURING'){setStatus('Analysing pulse signal',true);el('quality').textContent='Finger detected and signal analysis has started.'}else{setStatus('Camera active · '+state.toLowerCase(),true)}if(s.reason)el('sq').textContent=String(s.reason).replaceAll('_',' ')}
- function renderMetrics(m){if(!m||typeof m!=='object')return;const q=m.quality||{},reason=q.reason||q.code||m.fingerState||'waiting';el('sq').textContent=q.good?'Good':String(reason).replaceAll('_',' ');if(m.fingerState)el('finger').textContent=String(m.fingerState).replaceAll('_',' ').toLowerCase();if(q.good&&Number.isFinite(m.heartRate)&&m.heartRate>0){goodReading=true;const hr=Math.round(m.heartRate);el('bpm').textContent=hr;el('latest').textContent=hr+' BPM';el('quality').textContent='Usable pulse estimate · repeat to compare';classify(hr);if(elapsed>=TARGET){el('timer').textContent='✓';el('timerLabel').textContent='READY'}}else{const guidance=m.guidanceMessage||q.reason||'Signal not ready. Keep still.';el('quality').textContent=guidance;if(!goodReading&&reason!==lastQualityReason){lastQualityReason=reason;const tips={no_finger:'No fingertip detected. Cover the rear camera lens and LED flash together.',settling:'Finger detected; hold still while the camera settles.',collecting:'Pulse detected, but the engine needs more accepted beats. Keep still for up to 60 seconds.',weak_pulse:'Pulse signal is too weak. Adjust finger position and use gentle, even pressure.',saturated:'Too much light is reaching the sensor. Cover the lens and flash completely.',motion:'Movement detected. Rest the phone and finger on a stable surface.',morphology:'Pulse waveform is inconsistent. Reposition your finger and try again.',fft_disagree:'Pulse estimates disagree. Keep still and retry.'};showAlert(tips[reason]||('Signal quality check: '+String(reason).replaceAll('_',' ')+'. '+guidance),'info')}}}
- function onMetrics(e){renderMetrics(e.detail)}
- function onWave(e){const p=e&&e.detail;if(p&&Number.isFinite(p.value)){waveformPayloadWarned=false;points.push({value:p.value});if(points.length>600)points.shift();draw();el('waveState').textContent=p.isProcessing?'Processing signal':'Live signal'}else if(!waveformPayloadWarned){waveformPayloadWarned=true;console.warn('PulseSense: unexpected ppg-js waveform payload',p);el('waveState').textContent='Waiting for valid waveform sample'}}
- async function start(){if(active||starting)return;starting=true;el('start').disabled=true;try{showAlert('Loading signal-analysis engine…','info');if(window.PPGLibraryReady)await window.PPGLibraryReady;if(!window.PPG||typeof window.PPG.PPG!=='function')throw new Error('The PPG engine loaded without its expected browser API.');setStatus('Opening camera…');showAlert('Allow camera access. Cover the rear lens and flash only after the preview appears.','info');points=[];draw();goodReading=false;elapsed=0;startAt=Date.now();el('bpm').textContent='--';el('latest').textContent='— BPM';el('sq').textContent='—';el('finger').textContent='Waiting';lastQualityReason='';el('timer').textContent='20';el('timerLabel').textContent='SECONDS';el('ring').style.setProperty('--progress','0deg');engine=new window.PPG.PPG({video:video,camera:{facingMode:'environment',width:{ideal:640},height:{ideal:480},frameRate:{ideal:60},torch:true,lockExposure:'measuring'},wakeLock:true,debug:{persistLastSession:false,includeUserAgent:false}});engine.addEventListener('state',onState);engine.addEventListener('metrics',onMetrics);engine.addEventListener('waveform',onWave);engine.addEventListener('ready',e=>{const c=e&&e.detail||{};el('torch').textContent=c.torchSupported?'Flash supported':'Flash unavailable';el('flash').textContent=c.torchState||'Unknown'});engine.addEventListener('error',e=>{const detail=e&&e.detail||{},er=detail.error||detail;showAlert(er.guidance||er.message||'Camera error. Check browser permissions and try again.','danger');setStatus('Camera error')});await engine.start();active=true;starting=false;el('placeholder').style.display='none';el('stop').disabled=false;setStatus('Camera active · place fingertip',true);const caps=engine&&engine.capabilities||{};el('flash').textContent=caps.torchState||'Unknown';timerId=setInterval(updateTimer,250);updateTimer()}catch(err){console.error(err);starting=false;showAlert(err.guidance||err.message||'Could not start camera. Use Chrome over HTTPS, open this page in Chrome (not an in-app browser), and allow camera permission.','danger');setStatus('Unable to start camera');el('start').disabled=false;if(engine){try{engine.stop();engine.destroy()}catch(e){}engine=null}}}
- function stop(){active=false;starting=false;if(timerId){clearInterval(timerId);timerId=null}if(engine){try{engine.stop();engine.destroy()}catch(e){}engine=null}video.srcObject=null;el('placeholder').style.display='grid';el('start').disabled=false;el('stop').disabled=true;el('timer').textContent='20';el('timerLabel').textContent='SECONDS';el('ring').style.setProperty('--progress','0deg');el('mode').textContent='20-second capture';el('torch').textContent='Flash: off';el('flash').textContent='Off';setStatus('Capture stopped');el('waveState').textContent='Waiting for signal'}
- el('start').addEventListener('click',start);el('stop').addEventListener('click',stop);el('debug').addEventListener('click',()=>{if(engine&&typeof engine.downloadDebugLog==='function'){engine.downloadDebugLog('pulsesense-debug')}else if(engine&&typeof engine.exportDebugLog==='function'){const data=JSON.stringify(engine.exportDebugLog(),null,2),url=URL.createObjectURL(new Blob([data],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='pulsesense-debug.json';a.click();URL.revokeObjectURL(url)}else showAlert('Start a capture first to create a diagnostic log.','info')});document.addEventListener('visibilitychange',()=>{if(document.hidden&&active)showAlert('Measurement paused by leaving this tab. Return and restart for a fresh capture.','warn')});draw();
-})();
-</script>
+<script src="vendor/ppg-js/index.global.js"></script>
+<script type="module" src="assets/js/main.js"></script>
 </body>
 </html>
